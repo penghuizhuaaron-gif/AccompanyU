@@ -1,0 +1,770 @@
+[
+  {
+    "id": "implicit-01",
+    "category": "implicit",
+    "query": "我请大家喝点顺口的，帮我挑个肚子不会闹脾气的版本？",
+    "expectedFactIds": [
+      1
+    ],
+    "note": "用喝完后的身体感受指代饮品偏好。"
+  },
+  {
+    "id": "implicit-02",
+    "category": "implicit",
+    "query": "今晚吃席，上次说有一道东西我得从餐盘里彻底避开，是什么来着？",
+    "expectedFactIds": [
+      2
+    ],
+    "note": "从宴席避雷推断饮食禁忌。"
+  },
+  {
+    "id": "implicit-03",
+    "category": "implicit",
+    "query": "我又想躺下刷到天亮了，你会怎么劝我收工？",
+    "expectedFactIds": [
+      3
+    ]
+  },
+  {
+    "id": "implicit-04",
+    "category": "implicit",
+    "query": "要在路上颠四个钟头，买票时挑哪里能少遭点罪？",
+    "expectedFactIds": [
+      4
+    ]
+  },
+  {
+    "id": "implicit-05",
+    "category": "implicit",
+    "query": "家里长辈快过生日了，想买件他每天都能用上的小东西。",
+    "expectedFactIds": [
+      5
+    ]
+  },
+  {
+    "id": "implicit-06",
+    "category": "implicit",
+    "query": "刚才听完那番话，心口堵得慌。你陪我一会儿，怎么开口会比较好？",
+    "expectedFactIds": [
+      6
+    ]
+  },
+  {
+    "id": "implicit-07",
+    "category": "implicit",
+    "query": "外面下着细雨，我两只手还得拎东西，怎么穿比较省事？",
+    "expectedFactIds": [
+      7
+    ]
+  },
+  {
+    "id": "implicit-08",
+    "category": "implicit",
+    "query": "楼下那碗汤粉帮我代买一下，出锅前我最怕他们顺手撒什么？",
+    "expectedFactIds": [
+      8
+    ]
+  },
+  {
+    "id": "implicit-09",
+    "category": "implicit",
+    "query": "有人想约我休息日刚认识就见面，挪到什么时候我会自在点？",
+    "expectedFactIds": [
+      9
+    ]
+  },
+  {
+    "id": "implicit-10",
+    "category": "implicit",
+    "query": "这个点想捧个杯子暖一暖，又怕睁着眼熬到天亮。有什么适合我的？",
+    "expectedFactIds": [
+      10
+    ]
+  },
+  {
+    "id": "implicit-11",
+    "category": "implicit",
+    "query": "等会儿该我上场了，掌心全是汗，有没有能悄悄攥住的小物件？",
+    "expectedFactIds": [
+      11
+    ]
+  },
+  {
+    "id": "implicit-12",
+    "category": "implicit",
+    "query": "换季手背开始起皮了，我打算工位放一管，挑哪种才受得了？",
+    "expectedFactIds": [
+      12
+    ]
+  },
+  {
+    "id": "entity-01",
+    "category": "entity",
+    "query": "跟沈荔约碰面，哪天是我们固定空出来的？",
+    "expectedFactIds": [
+      13
+    ]
+  },
+  {
+    "id": "entity-02",
+    "category": "entity",
+    "query": "米团又躲到高处装没听见了，我该弄点什么声响？",
+    "expectedFactIds": [
+      14
+    ]
+  },
+  {
+    "id": "entity-03",
+    "category": "entity",
+    "query": "我想再去一趟枫桥埠等天暗，坐哪里好？",
+    "expectedFactIds": [
+      15
+    ]
+  },
+  {
+    "id": "entity-04",
+    "category": "entity",
+    "query": "折页咖啡菜单太多了，帮我想想我上次偏爱的那杯。",
+    "expectedFactIds": [
+      16
+    ]
+  },
+  {
+    "id": "entity-05",
+    "category": "entity",
+    "query": "《雾港来信》里，哪一幕让我到现在都惦记着？",
+    "expectedFactIds": [
+      17
+    ]
+  },
+  {
+    "id": "entity-06",
+    "category": "entity",
+    "query": "他们又在群里喊小船长，他负责什么来着？",
+    "expectedFactIds": [
+      18
+    ]
+  },
+  {
+    "id": "entity-07",
+    "category": "entity",
+    "query": "星针书屋那本还在我包里，什么时候该送回去？",
+    "expectedFactIds": [
+      19
+    ]
+  },
+  {
+    "id": "entity-08",
+    "category": "entity",
+    "query": "牵榛榛走窄路前，我会特别留意什么声儿？",
+    "expectedFactIds": [
+      20
+    ]
+  },
+  {
+    "id": "entity-09",
+    "category": "entity",
+    "query": "去白芷巷找能处理靴子开线的地方，是从哪头进？",
+    "expectedFactIds": [
+      21
+    ]
+  },
+  {
+    "id": "entity-10",
+    "category": "entity",
+    "query": "给蒋越留话，我们约的是拿哪种东西写来着？",
+    "expectedFactIds": [
+      22
+    ]
+  },
+  {
+    "id": "semantic-01",
+    "category": "semantic",
+    "query": "第一次参加全是生面孔的活动，给我找个不那么勉强的适应方式。",
+    "expectedFactIds": [
+      23
+    ]
+  },
+  {
+    "id": "semantic-02",
+    "category": "semantic",
+    "query": "屋里要收拾的事情堆成山了，帮我想起平时怎么一点点搞定。",
+    "expectedFactIds": [
+      24
+    ]
+  },
+  {
+    "id": "semantic-03",
+    "category": "semantic",
+    "query": "醒来脑子很乱，我平时靠什么把注意力放回手头？",
+    "expectedFactIds": [
+      25
+    ]
+  },
+  {
+    "id": "semantic-04",
+    "category": "semantic",
+    "query": "刚接触的词汇老背了就忘，我以前怎么让它留在脑子里？",
+    "expectedFactIds": [
+      26
+    ]
+  },
+  {
+    "id": "semantic-05",
+    "category": "semantic",
+    "query": "锁门用的那串小东西进屋时被我搁在哪儿来着？",
+    "expectedFactIds": [
+      27
+    ]
+  },
+  {
+    "id": "semantic-06",
+    "category": "semantic",
+    "query": "提不起精神时，我会找什么样的声音重复放，让自己平静点？",
+    "expectedFactIds": [
+      28
+    ]
+  },
+  {
+    "id": "semantic-07",
+    "category": "semantic",
+    "query": "过生日时如果有人打算偷偷张罗一大群人，我会希望他们先做什么？",
+    "expectedFactIds": [
+      29
+    ]
+  },
+  {
+    "id": "semantic-08",
+    "category": "semantic",
+    "query": "要交的文字还没写好，待办又看得我眼花。我怎么逼自己只处理面前这一件？",
+    "expectedFactIds": [
+      30
+    ]
+  },
+  {
+    "id": "semantic-09",
+    "category": "semantic",
+    "query": "两个人吵得上头时，我平常会怎样让场面冷下来？",
+    "expectedFactIds": [
+      31
+    ]
+  },
+  {
+    "id": "semantic-10",
+    "category": "semantic",
+    "query": "午休想脱离办公桌去透口气，我会去哪儿活动活动腿脚？",
+    "expectedFactIds": [
+      32
+    ]
+  },
+  {
+    "id": "temporal-01",
+    "category": "temporal",
+    "query": "我现在去浮灯馆做普拉提，是周几？",
+    "expectedFactIds": [
+      34
+    ],
+    "forbiddenFactIds": [
+      33
+    ],
+    "note": "当前状态。"
+  },
+  {
+    "id": "temporal-02",
+    "category": "temporal",
+    "query": "后来搬到柏枝路附近的新住址后，现在通勤走哪个站？",
+    "expectedFactIds": [
+      36
+    ],
+    "forbiddenFactIds": [
+      35
+    ],
+    "note": "当前状态。"
+  },
+  {
+    "id": "temporal-03",
+    "category": "temporal",
+    "query": "以前在浮灯馆上普拉提是礼拜几？",
+    "expectedFactIds": [
+      33
+    ],
+    "forbiddenFactIds": [
+      34
+    ],
+    "note": "过去经历。"
+  },
+  {
+    "id": "temporal-04",
+    "category": "temporal",
+    "query": "我还住柏枝路老地方那会儿，是在哪个站换车来着？",
+    "expectedFactIds": [
+      35
+    ],
+    "forbiddenFactIds": [
+      36
+    ],
+    "note": "过去经历。"
+  },
+  {
+    "id": "temporal-05",
+    "category": "temporal",
+    "query": "2025年7月12日去落潮剧场那场，台上讲的是什么？",
+    "expectedFactIds": [
+      37
+    ],
+    "forbiddenFactIds": [
+      38
+    ],
+    "note": "精确到日的时间约束。"
+  },
+  {
+    "id": "temporal-06",
+    "category": "temporal",
+    "query": "2025年7月19日我在落潮剧场看的是什么演出？",
+    "expectedFactIds": [
+      38
+    ],
+    "forbiddenFactIds": [
+      37
+    ],
+    "note": "精确到日的时间约束。"
+  },
+  {
+    "id": "temporal-07",
+    "category": "temporal",
+    "query": "2025年1月我去霜梅市场买的是什么早点？",
+    "expectedFactIds": [
+      39
+    ],
+    "forbiddenFactIds": [
+      40
+    ],
+    "note": "精确到月的时间约束。"
+  },
+  {
+    "id": "temporal-08",
+    "category": "temporal",
+    "query": "2026年4月在霜梅市场吃的早点是什么？",
+    "expectedFactIds": [
+      40
+    ],
+    "forbiddenFactIds": [
+      39
+    ],
+    "note": "精确到月的时间约束。"
+  },
+  {
+    "id": "temporal-09",
+    "category": "temporal",
+    "query": "浮灯馆那堂普拉提前后换过日子，原来和现在各是周几？",
+    "expectedFactIds": [
+      33,
+      34
+    ],
+    "note": "前后变化对比。"
+  },
+  {
+    "id": "temporal-10",
+    "category": "temporal",
+    "query": "搬家前后我都是怎么通勤的？帮我把柏枝路附近那两段理一理。",
+    "expectedFactIds": [
+      35,
+      36
+    ],
+    "note": "前后变化对比。"
+  },
+  {
+    "id": "temporal-11",
+    "category": "temporal",
+    "query": "松屿码头那节皮划艇课，我确认后的时间是哪天上午？",
+    "expectedFactIds": [
+      42
+    ],
+    "forbiddenFactIds": [
+      41
+    ],
+    "note": "纠正后的事实才有效。"
+  },
+  {
+    "id": "temporal-12",
+    "category": "temporal",
+    "query": "青瓷工坊最后确认的那句取件口令是什么？",
+    "expectedFactIds": [
+      44
+    ],
+    "forbiddenFactIds": [
+      43
+    ],
+    "note": "纠正后的事实才有效。"
+  },
+  {
+    "id": "context-01",
+    "category": "context",
+    "query": "上次那个还差什么？",
+    "expectedFactIds": [
+      45
+    ],
+    "recentMessages": [
+      {
+        "role": "USER",
+        "text": "我找岑禾继续弄旧地图拼贴了。"
+      },
+      {
+        "role": "ASSISTANT",
+        "text": "你们可以找时间把没做完的部分接上。"
+      }
+    ],
+    "note": "从近期对话确定岑禾的项目。"
+  },
+  {
+    "id": "context-02",
+    "category": "context",
+    "query": "嗯，那要带哪张？",
+    "expectedFactIds": [
+      46
+    ],
+    "recentMessages": [
+      {
+        "role": "USER",
+        "text": "我打算去晴苇车站的存包柜取背包。"
+      },
+      {
+        "role": "ASSISTANT",
+        "text": "临出门再确认一下开柜要用的东西。"
+      }
+    ],
+    "note": "从近期对话确定存包柜。"
+  },
+  {
+    "id": "context-03",
+    "category": "context",
+    "query": "好呀，那要先放啥？",
+    "expectedFactIds": [
+      47
+    ],
+    "recentMessages": [
+      {
+        "role": "USER",
+        "text": "准备给玉米粒换个新笼。"
+      },
+      {
+        "role": "ASSISTANT",
+        "text": "可以先让它觉得新笼熟悉一些。"
+      }
+    ],
+    "note": "从近期对话确定更换鸟笼。"
+  },
+  {
+    "id": "context-04",
+    "category": "context",
+    "query": "然后我要去哪儿？",
+    "expectedFactIds": [
+      48
+    ],
+    "recentMessages": [
+      {
+        "role": "USER",
+        "text": "离开夜泊灯会前，我还要取自己订的灯。"
+      },
+      {
+        "role": "ASSISTANT",
+        "text": "别走太早，可以把订单一起找出来。"
+      }
+    ],
+    "note": "从近期对话确定灯会订单。"
+  },
+  {
+    "id": "context-05",
+    "category": "context",
+    "query": "那本能续吗？",
+    "expectedFactIds": [
+      49
+    ],
+    "recentMessages": [
+      {
+        "role": "USER",
+        "text": "我把樟叶阅览室那三本杂志找出来了，最厚的准备留到最后。"
+      },
+      {
+        "role": "ASSISTANT",
+        "text": "你可以先看一下续借规则。"
+      }
+    ],
+    "note": "代词指向最厚的杂志。"
+  },
+  {
+    "id": "context-06",
+    "category": "context",
+    "query": "那我得自己带啥？",
+    "expectedFactIds": [
+      50
+    ],
+    "recentMessages": [
+      {
+        "role": "USER",
+        "text": "我在收拾去栖鹭小院过夜的行李。"
+      },
+      {
+        "role": "ASSISTANT",
+        "text": "想到要用的小件也可以一起装上。"
+      }
+    ],
+    "note": "从近期对话确定住宿条件。"
+  },
+  {
+    "id": "context-07",
+    "category": "context",
+    "query": "她那个还得配啥？",
+    "expectedFactIds": [
+      51
+    ],
+    "recentMessages": [
+      {
+        "role": "USER",
+        "text": "我给唐杏剪的生日短片现在还没配音轨。"
+      },
+      {
+        "role": "ASSISTANT",
+        "text": "先把镜头顺序定好就能接着弄。"
+      }
+    ],
+    "note": "代词指向唐杏的短片。"
+  },
+  {
+    "id": "context-08",
+    "category": "context",
+    "query": "那之前喂啥？",
+    "expectedFactIds": [
+      52
+    ],
+    "recentMessages": [
+      {
+        "role": "USER",
+        "text": "毛笔今晚该梳耳朵了，它可能又要躲。"
+      },
+      {
+        "role": "ASSISTANT",
+        "text": "可以想想以前怎么让它肯配合。"
+      }
+    ],
+    "note": "代词指向给灰耳兔梳耳朵。"
+  },
+  {
+    "id": "dedup-01",
+    "category": "raw_dedup",
+    "query": "弦月画室那堂课要带什么来着？",
+    "expectedFactIds": [],
+    "forbiddenFactIds": [
+      53
+    ],
+    "recentMessages": [
+      {
+        "role": "USER",
+        "text": "我去弦月画室上课会带自己的炭笔。"
+      },
+      {
+        "role": "ASSISTANT",
+        "text": "行，出门前顺手检查下包。"
+      }
+    ],
+    "note": "近期原文已包含唯一相关事实。"
+  },
+  {
+    "id": "dedup-02",
+    "category": "raw_dedup",
+    "query": "鸢尾修表铺取怀表带哪张单？",
+    "expectedFactIds": [],
+    "forbiddenFactIds": [
+      54
+    ],
+    "recentMessages": [
+      {
+        "role": "USER",
+        "text": "我给鸢尾修表铺留了怀表，凭米白色的取件单取表。"
+      },
+      {
+        "role": "ASSISTANT",
+        "text": "可以和钥匙一块儿放，出门别漏了。"
+      }
+    ],
+    "note": "近期原文已包含唯一相关事实。"
+  },
+  {
+    "id": "dedup-03",
+    "category": "raw_dedup",
+    "query": "鹊影民宿那张明信片寄给谁？",
+    "expectedFactIds": [],
+    "forbiddenFactIds": [
+      55
+    ],
+    "recentMessages": [
+      {
+        "role": "USER",
+        "text": "我准备把鹊影民宿的明信片寄给朋友向蓉。"
+      },
+      {
+        "role": "ASSISTANT",
+        "text": "找好邮票就可以寄出了。"
+      }
+    ],
+    "note": "近期原文已包含唯一相关事实。"
+  },
+  {
+    "id": "dedup-04",
+    "category": "raw_dedup",
+    "query": "去雾松温室给蕨类换土，还有什么要准备？",
+    "expectedFactIds": [
+      57
+    ],
+    "forbiddenFactIds": [
+      56
+    ],
+    "recentMessages": [
+      {
+        "role": "USER",
+        "text": "我在雾松温室给蕨类盆栽换土时要留下旧盆底的碎陶片。"
+      },
+      {
+        "role": "ASSISTANT",
+        "text": "那你倒旧土的时候可以留意一下。"
+      }
+    ],
+    "note": "原文覆盖旧陶片，仍需召回另一物品。"
+  },
+  {
+    "id": "dedup-05",
+    "category": "raw_dedup",
+    "query": "去橡果合唱团的演出，除了已经装好的东西还得捎什么？",
+    "expectedFactIds": [
+      59
+    ],
+    "forbiddenFactIds": [
+      58
+    ],
+    "recentMessages": [
+      {
+        "role": "USER",
+        "text": "我要给橡果合唱团的演出带一支备用指挥棒。"
+      },
+      {
+        "role": "ASSISTANT",
+        "text": "那支已经装好了。"
+      }
+    ],
+    "note": "原文覆盖备用指挥棒，仍需召回另一物品。"
+  },
+  {
+    "id": "dedup-06",
+    "category": "raw_dedup",
+    "query": "荻叶站那个烤栗子摊，平时经常能遇见吧？",
+    "expectedFactIds": [],
+    "forbiddenFactIds": [60],
+    "note": "事实 60 的来源消息 1 在回复原文中，事实正文经过改写。"
+  },
+  {
+    "id": "dedup-07",
+    "category": "raw_dedup",
+    "query": "纸袋和纸箱，我通常周几拿去回收？",
+    "expectedFactIds": [],
+    "forbiddenFactIds": [61],
+    "note": "事实 61 的来源消息 3 在回复原文中，事实正文经过改写。"
+  },
+  {
+    "id": "dedup-08",
+    "category": "raw_dedup",
+    "query": "窗边黄铜夹子，是我留着夹车票的吗？",
+    "expectedFactIds": [],
+    "forbiddenFactIds": [62],
+    "note": "事实 62 的来源消息 5 在回复原文中，事实正文经过改写。"
+  },
+  {
+    "id": "negative-01",
+    "category": "negative",
+    "query": "嗨，你来啦。",
+    "expectedFactIds": []
+  },
+  {
+    "id": "negative-02",
+    "category": "negative",
+    "query": "早上好，今天也打个招呼。",
+    "expectedFactIds": []
+  },
+  {
+    "id": "negative-03",
+    "category": "negative",
+    "query": "谢谢你听我说这些。",
+    "expectedFactIds": []
+  },
+  {
+    "id": "negative-04",
+    "category": "negative",
+    "query": "晚安呀，我们明天再说。",
+    "expectedFactIds": []
+  },
+  {
+    "id": "negative-05",
+    "category": "negative",
+    "query": "今天一下子觉得挺孤单的，你能陪我坐会儿吗？",
+    "expectedFactIds": []
+  },
+  {
+    "id": "negative-06",
+    "category": "negative",
+    "query": "听到一条好消息，开心得我当场愣了几秒。",
+    "expectedFactIds": []
+  },
+  {
+    "id": "negative-07",
+    "category": "negative",
+    "query": "今天第一回听到自己的录音，有点意外，原来声音是这样。",
+    "expectedFactIds": []
+  },
+  {
+    "id": "negative-08",
+    "category": "negative",
+    "query": "刚才有个小插曲，把我逗得一下就笑出来了。",
+    "expectedFactIds": []
+  },
+  {
+    "id": "negative-09",
+    "category": "negative",
+    "query": "我想了解一下为什么海面上的浪会一阵一阵地来。",
+    "expectedFactIds": []
+  },
+  {
+    "id": "negative-10",
+    "category": "negative",
+    "query": "文件管理器怎么一次给好几个文件改名？",
+    "expectedFactIds": []
+  },
+  {
+    "id": "negative-11",
+    "category": "negative",
+    "query": "我在写谜语，谜底是钥匙，能出一句有趣的谜面吗？",
+    "expectedFactIds": []
+  },
+  {
+    "id": "negative-12",
+    "category": "negative",
+    "query": "书上说跑步测验要在终点线外留空地，为什么？",
+    "expectedFactIds": []
+  },
+  {
+    "id": "negative-13",
+    "category": "negative",
+    "query": "如果阳台要测风速，风速计应该读哪个单位？",
+    "expectedFactIds": []
+  },
+  {
+    "id": "negative-14",
+    "category": "negative",
+    "query": "新闻里说交通卡用了加密算法，能讲讲算法大概是什么吗？",
+    "expectedFactIds": []
+  },
+  {
+    "id": "negative-15",
+    "category": "negative",
+    "query": "我在做手工题，两张不同颜色的纸条拼成长方形，要怎么算周长？",
+    "expectedFactIds": []
+  }
+]
