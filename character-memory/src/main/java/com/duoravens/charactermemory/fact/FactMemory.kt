@@ -174,6 +174,7 @@ internal class FactMemory(
      * @param reserved 本轮输入及固定请求内容使用的字符数。
      * @param observe 是否返回本轮召回诊断。
      * @param fits 判断必带内容是否超出模型的实际容量。
+     * @param waitForCompleteRecall 是否等待两条检索支路完成。
      * @return 本轮上下文或读取失败。
      */
     fun context(
@@ -181,6 +182,7 @@ internal class FactMemory(
         reserved: Int,
         observe: Boolean,
         fits: ((ReplyContext) -> Boolean?)? = null,
+        waitForCompleteRecall: Boolean = false,
     ): Result<ReplyContext> {
         val reservedCost = reserved.coerceAtLeast(0)
         val dbStart = if (observe) System.nanoTime() else 0L
@@ -200,7 +202,7 @@ internal class FactMemory(
             dbReadNanos = dbReadNanos,
         )
         if (fits?.invoke(required) == false) return Result.success(required)
-        val result = recall(input, snapshot, observe)
+        val result = recall(input, snapshot, observe, waitForCompleteRecall)
         return Result.success(
             selectReplyContext(snapshot, remaining, result, observe, MAX_FACTS, FACT_CONTEXT_BUDGET, dbReadNanos),
         )
@@ -287,18 +289,19 @@ internal class FactMemory(
     }
 
     /**
-     * 分别执行关键词和向量检索，并在统一截止时间使用就绪候选。
+     * 并行执行关键词和向量检索，融合本轮取得的候选。
      * @param input 本轮输入。
      * @param snapshot 本轮已提交的事实和语境。
      * @param observe 是否采集本轮召回的性能数据。
+     * @param waitForCompleteRecall 是否等待检索完成。
      * @return 实际查询及候选排名。
      */
-    private fun recall(input: String, snapshot: FactContextSnapshot, observe: Boolean): FactRecallResult {
+    private fun recall(input: String, snapshot: FactContextSnapshot, observe: Boolean, waitForCompleteRecall: Boolean): FactRecallResult {
         val started = if (observe) System.nanoTime() else null
         val query = factQuery(input, snapshot.queryHistory)
         if (query.isBlank()) return FactRecallResult(query, skipReason = RecallSkipReason.BLANK_QUERY)
         val budgetStart = System.nanoTime()
-        val end = budgetStart + TimeUnit.MILLISECONDS.toNanos(RECALL_MILLIS)
+        val end = if (waitForCompleteRecall) null else budgetStart + TimeUnit.MILLISECONDS.toNanos(RECALL_MILLIS)
         val timing = started?.let { start ->
             RecallTimingRecorder(start, end).also {
                 it.begin(RecallLane.SHARED, RecallStage.QUERY, atNanos = start)?.finish(atNanos = budgetStart)
@@ -322,11 +325,18 @@ internal class FactMemory(
         return FactRecallResult(query, ranked, bm25 != null, vector != null, readyCorpus.facts, timing)
     }
 
-    /** 在召回预算内获取或等待当前边界的语料快照。 */
+    /**
+     * 获取或等待当前边界的语料快照。
+     * @param through 当前已交接到的消息 ID。
+     * @param budgetStart 召回起点的单调时钟纳秒值。
+     * @param end 可选的共同截止时间。
+     * @param timing 可选的诊断记录器。
+     * @return 可读的语料快照，获取失败时为空。
+     */
     private fun acquireCorpus(
         through: Long,
         budgetStart: Long,
-        end: Long,
+        end: Long?,
         timing: RecallTimingRecorder?,
     ): RecallCorpus? {
         val corpusPhase = timing?.begin(RecallLane.SHARED, RecallStage.CORPUS, atNanos = budgetStart, timeBound = true)
@@ -341,8 +351,9 @@ internal class FactMemory(
         }
         val ready = until(load, end, corpusPhase, cancelOnTimeout = false)
         val acquiredAt = System.nanoTime()
-        if (ready == null || acquiredAt - end > 0) {
-            if (!load.isDone || acquiredAt - end > 0 || Thread.currentThread().isInterrupted) {
+        val expired = end != null && acquiredAt - end > 0
+        if (ready == null || expired) {
+            if (!load.isDone || expired || Thread.currentThread().isInterrupted) {
                 corpusPhase?.discard()
                 timing?.recordBlockedRoutes()
             } else {
@@ -362,15 +373,22 @@ internal class FactMemory(
         val vectorPhase: RecallPhase?,
     )
 
-    /** 在共享截止时间内并行提交 BM25 与向量两条检索支路。 */
+    /**
+     * 并行提交 BM25 与向量两条检索支路。
+     * @param query 补全后的检索文本。
+     * @param corpus 已就绪的语料快照。
+     * @param end 可选的共同截止时间。
+     * @param timing 可选的诊断记录器。
+     * @return 支路任务及诊断记录，无法启动时为空。
+     */
     private fun launchRecallRoutes(
         query: String,
         corpus: RecallCorpus,
-        end: Long,
+        end: Long?,
         timing: RecallTimingRecorder?,
     ): RecallRoutes? = synchronized(lock) {
         if (closed) return null
-        if (System.nanoTime() - end > 0) {
+        if (end != null && System.nanoTime() - end > 0) {
             timing?.recordBlockedRoutes()
             return null
         }
@@ -394,7 +412,7 @@ internal class FactMemory(
             vectorExecutor.submit<List<FactRank>?> {
                 beforeDeadline(end, vectorPhase, { it.size }) {
                     val encodePhase = timing?.begin(RecallLane.VECTOR, RecallStage.ENCODE, timeBound = true)
-                    val encoded = engine.embed(query, true)?.let(SearchVector::build)
+                    val encoded = engine.embed(query, true, limitLockWait = end != null)?.let(SearchVector::build)
                     encodePhase?.finish(outcome = if (encoded == null) RecallPhaseOutcome.FAILED else RecallPhaseOutcome.COMPLETE)
                     if (encoded == null) return@beforeDeadline null
                     val shortlist = if (useShortlist) {
@@ -419,15 +437,15 @@ internal class FactMemory(
     }
 
     /**
-     * 只交付在实际截止时间前完成的工作。
-     * @param end 召回的共同截止时间。
+     * 执行检索并记录可交付的结果。
+     * @param end 可选的共同截止时间。
      * @param phase 开启诊断时记录实际完成时刻。
      * @param count 获取阶段产出的条数。
      * @param operation 后台检索工作。
-     * @return 截止时间内的结果，或不可用时为空。
+     * @return 检索结果，不可用或超过指定截止时间时为空。
      */
-    private inline fun <T : Any> beforeDeadline(end: Long, phase: RecallPhase?, count: (T) -> Int, operation: () -> T?): T? {
-        if (System.nanoTime() - end > 0) return null
+    private inline fun <T : Any> beforeDeadline(end: Long?, phase: RecallPhase?, count: (T) -> Int, operation: () -> T?): T? {
+        if (end != null && System.nanoTime() - end > 0) return null
         val result = try {
             operation()
         } catch (_: InterruptedException) {
@@ -438,24 +456,24 @@ internal class FactMemory(
             throw error
         }
         val completedAt = System.nanoTime()
-        if (completedAt - end > 0 || Thread.currentThread().isInterrupted) return null
+        if (end != null && completedAt - end > 0 || Thread.currentThread().isInterrupted) return null
         phase?.finish(completedAt, result?.let(count),
             if (result == null) RecallPhaseOutcome.FAILED else RecallPhaseOutcome.COMPLETE)
         return result
     }
 
     /**
-     * 读取在截止时间内完成的检索。
+     * 等待检索任务产出结果。
      * @param future 检索任务。
-     * @param end 单调时钟截止时间，单位为纳秒。
+     * @param end 可选的单调时钟截止时间，单位为纳秒。
      * @param phase 跟踪未被本轮消费的超时或取消结果。
      * @param cancelOnTimeout 超时或调用线程中断时是否取消该任务。
      * @return 已完成的结果，或检索不可用时为空。
      */
-    private fun <T> until(future: Future<T>?, end: Long, phase: RecallPhase?, cancelOnTimeout: Boolean = true): T? {
+    private fun <T> until(future: Future<T>?, end: Long?, phase: RecallPhase?, cancelOnTimeout: Boolean = true): T? {
         if (future == null) return null
         return try {
-            future.get((end - System.nanoTime()).coerceAtLeast(0), TimeUnit.NANOSECONDS)
+            if (end == null) future.get() else future.get((end - System.nanoTime()).coerceAtLeast(0), TimeUnit.NANOSECONDS)
         } catch (_: TimeoutException) {
             phase?.discard()
             if (cancelOnTimeout) future.cancel(true)

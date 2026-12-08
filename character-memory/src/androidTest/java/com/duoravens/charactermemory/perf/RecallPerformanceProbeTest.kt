@@ -235,7 +235,8 @@ class RecallPerformanceProbeTest {
                 db.compileStatement(
                     "INSERT INTO memory_facts(id, content, status, source_ids, terms, vector_version, vector) VALUES (?, ?, 'CURRENT', '', ?, ?, ?)",
                 ).use { statement ->
-                    val raw = ByteArray(512 * Float.SIZE_BYTES)
+                    val dimensions = opposingVector.size
+                    val raw = ByteArray(dimensions * Float.SIZE_BYTES)
                     val buffer = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
                     for (index in from until to) {
                         val topic = TOPICS[index % TOPICS.size]
@@ -253,7 +254,7 @@ class RecallPerformanceProbeTest {
                             else -> null
                         }
                         if (sample != null) sample.forEach { buffer.putFloat(it) }
-                        else repeat(512) { buffer.putFloat(random.nextFloat() - 0.5f) }
+                        else repeat(dimensions) { buffer.putFloat(random.nextFloat() - 0.5f) }
                         statement.bindLong(1, index + 1L)
                         statement.bindString(2, text)
                         statement.bindString(3, factTerms(text).joinToString(" "))

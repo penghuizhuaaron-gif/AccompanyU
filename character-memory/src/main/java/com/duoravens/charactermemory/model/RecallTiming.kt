@@ -1,6 +1,9 @@
 package com.duoravens.charactermemory.model
 
-/** 单轮召回在同一单调时钟上的并行阶段、语料覆盖与候选数量。 */
+/**
+ * 单轮召回在同一单调时钟上的并行阶段、语料覆盖与候选数量。
+ * @property deadlineNanos 指定截止时间的纳秒值，无截止时间时为 [Long.MAX_VALUE]。
+ */
 data class FactRecallTiming(
     val startedNanos: Long,
     val deadlineNanos: Long,

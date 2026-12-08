@@ -32,7 +32,7 @@ private val SOCIAL_WORDS = setOf(
     "谢谢", "谢谢你", "谢谢您", "谢", "多谢", "感谢", "感谢你", "辛苦", "辛苦了", "hi", "hello", "thanks", "bye",
 )
 private const val LEXICAL_LEAD_RATIO = 1.5
-private const val STRONG_VECTOR_SCORE = 0.53
+private const val STRONG_VECTOR_SCORE = 0.46
 private const val VECTOR_SCORE_MARGIN = 0.035
 private val ENTITY_QUESTION = Regex(
     """^(?:你(?:还)?记得|你(?:知道|认识)|关于)?([\p{L}\p{N}]{2,6}?)(?:(?:今天|最近)?(?:怎么样|咋样|怎么了)|""" +

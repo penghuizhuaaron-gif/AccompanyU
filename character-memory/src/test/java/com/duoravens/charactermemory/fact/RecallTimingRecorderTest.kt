@@ -9,6 +9,20 @@ import org.junit.Test
 
 /** 验证召回阶段的并行边界和截止语义。 */
 class RecallTimingRecorderTest {
+    /** 无截止时间的召回保留超过普通单轮预算的实测支路耗时。 */
+    @Test
+    fun recordsCompleteRouteWithoutDeadline() {
+        val recorder = RecallTimingRecorder(0, null)
+        val route = requireNotNull(recorder.begin(RecallLane.VECTOR, RecallStage.ROUTE, 250_000_000, timeBound = true))
+        route.finish(580_000_000, count = 2)
+
+        val timing = recorder.snapshot(hasResult = true)
+        assertEquals(Long.MAX_VALUE, timing.deadlineNanos)
+        assertEquals(RecallPhaseOutcome.COMPLETE, timing.phases.single().outcome)
+        assertEquals(580_000_000L, timing.phases.single().endedNanos)
+        assertEquals(2, timing.phases.single().count)
+    }
+
     /** 截止之后无法启动的支路有状态，且没有虚构起止时间。 */
     @Test
     fun unopenedRouteAfterDeadlineRetainsItsStatus() {

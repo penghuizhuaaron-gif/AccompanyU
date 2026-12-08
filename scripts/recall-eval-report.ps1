@@ -9,12 +9,15 @@ $qualityMetrics = [ordered]@{
 $remainingMetrics = [ordered]@{
     caseCount = '用例数'; passedCount = '通过数'; positiveCount = '有期望用例'; emptyCount = '空期望用例'
     forbiddenCaseCount = '有禁用项用例'; p50Ms = 'P50（毫秒）'; p95Ms = 'P95（毫秒）'
-    bm25NotReturnedCount = 'BM25 未按时返回'; vectorNotReturnedCount = '向量未按时返回'
+    bm25NotReturnedCount = 'BM25 未返回'; vectorNotReturnedCount = '向量未返回'
+    bm25P50Ms = 'BM25 P50（毫秒）'; bm25P95Ms = 'BM25 P95（毫秒）'
+    vectorP50Ms = '向量 P50（毫秒）'; vectorP95Ms = '向量 P95（毫秒）'
     skippedCount = '跳过数'; vectorShortlistCount = '触发 1-bit 初筛数'
     avgSelected = '平均采纳条数'; sourceDedupCount = '按来源去重的事实数'
     vectorReferenceCaseCount = '向量对照用例数'; vectorShortlistMissedCount = '初筛后丢失的期望事实数'
 }
 $labels = [ordered]@{} + $qualityMetrics + $remainingMetrics
+$nullableTimes = @('bm25P50Ms', 'bm25P95Ms', 'vectorP50Ms', 'vectorP95Ms')
 
 <#
 .SYNOPSIS
@@ -39,8 +42,7 @@ function Test-Baseline($Reference, $Path) {
         throw "基线结构非法 $Path，meta.noiseCount 须为非负整数。"
     }
     $required = @('hitAt5', 'fullHitAt5', 'recallAt5', 'mrrAt5', 'precisionAt5', 'bm25RecallAt12', 'vectorRecallAt12',
-        'unionRecallAt12', 'forbiddenLeakRate', 'negativeFpr', 'allEmptyFpr', 'p50Ms', 'p95Ms',
-        'bm25NotReturnedCount', 'vectorNotReturnedCount')
+        'unionRecallAt12', 'forbiddenLeakRate', 'negativeFpr', 'allEmptyFpr', 'p50Ms', 'p95Ms')
     Test-MetricSummary $Reference.summary $required "$Path summary"
     if ($Reference.Contains('byCategory')) {
         if ($Reference.byCategory -isnot [System.Collections.IDictionary]) { throw "基线结构非法 $Path，byCategory 须为对象。" }
@@ -73,7 +75,7 @@ function Test-MetricSummary($Stats, $Required, $Location) {
         $value = $Stats[$field]
         if (!$Stats.Contains($field) -or ($null -ne $value -and
             ($value -isnot [ValueType] -or $value -is [bool] -or $value -is [datetime] -or ![double]::IsFinite($value) -or $value -lt 0)) -or
-            ($null -eq $value -and !$qualityMetrics.Contains($field)) -or
+            ($null -eq $value -and !$qualityMetrics.Contains($field) -and $field -notin $nullableTimes) -or
             ($qualityMetrics.Contains($field) -and $value -gt 1)) {
             throw "基线结构非法 $Location.$field 缺失或不是有效指标。"
         }
@@ -93,6 +95,22 @@ function Test-MetricSummary($Stats, $Required, $Location) {
 function Get-Ratio($Numerator, $Denominator) {
     if ($Denominator -eq 0) { return $null }
     return $Numerator / [double] $Denominator
+}
+
+<#
+.SYNOPSIS
+计算实际记录的耗时分位数。
+.PARAMETER Values
+成功测得的耗时和未执行时的空值，单位为毫秒。
+.PARAMETER Fraction
+分位在零至一之间的比例。
+.OUTPUTS
+向上取整秩对应的耗时，无观测时为空值。
+#>
+function Get-RecallPercentile($Values, $Fraction) {
+    $times = @($Values | Where-Object { $null -ne $_ } | Sort-Object)
+    if (!$times.Count) { return $null }
+    return $times[[int][Math]::Ceiling($Fraction * $times.Count) - 1]
 }
 
 <#
@@ -170,7 +188,9 @@ function Get-RecallSummary($Cases, [switch] $Global) {
             $shortlistMissed += @($exactHits | Where-Object { $_ -notin $shortlistHits }).Count
         }
     }
-    $times = @($Cases.elapsedMs | Sort-Object)
+    $times = @($Cases.elapsedMs)
+    $bm25Times = @($Cases | ForEach-Object { $_.bm25ElapsedMs })
+    $vectorTimes = @($Cases | ForEach-Object { $_.vectorElapsedMs })
     $summary = [ordered]@{
         caseCount = $Cases.Count; passedCount = @($Cases | Where-Object passed).Count
         positiveCount = $positive; emptyCount = $empty; forbiddenCaseCount = $forbidden
@@ -178,9 +198,9 @@ function Get-RecallSummary($Cases, [switch] $Global) {
         mrrAt5 = Get-Ratio $reciprocal $positive; precisionAt5 = Get-Ratio $precision $positive
         bm25RecallAt12 = Get-Ratio $bm25 $positive; vectorRecallAt12 = Get-Ratio $vector $positive; unionRecallAt12 = Get-Ratio $union $positive
         forbiddenLeakRate = Get-Ratio $forbiddenLeak $forbidden
-        p50Ms = $times[[int][Math]::Ceiling(.5 * $times.Count) - 1]; p95Ms = $times[[int][Math]::Ceiling(.95 * $times.Count) - 1]
-        bm25NotReturnedCount = @($Cases | Where-Object { !$_.skipReason -and !$_.bm25Returned }).Count
-        vectorNotReturnedCount = @($Cases | Where-Object { !$_.skipReason -and !$_.vectorReturned }).Count
+        p50Ms = Get-RecallPercentile $times .5; p95Ms = Get-RecallPercentile $times .95
+        bm25P50Ms = Get-RecallPercentile $bm25Times .5; bm25P95Ms = Get-RecallPercentile $bm25Times .95
+        vectorP50Ms = Get-RecallPercentile $vectorTimes .5; vectorP95Ms = Get-RecallPercentile $vectorTimes .95
         skippedCount = @($Cases | Where-Object skipReason).Count
         vectorShortlistCount = @($Cases | Where-Object usedVectorShortlist).Count
         avgSelected = Get-Ratio $selected $Cases.Count
@@ -231,10 +251,17 @@ function Get-MetricDeltas($Current, $Previous) {
 #>
 function Compare-RecallReport($Report, $Reference) {
     $conditions = [ordered]@{}
-    foreach ($key in @('datasetPath', 'noiseCount', 'deviceModel', 'android', 'abi')) {
+    foreach ($key in @('datasetPath', 'noiseCount', 'deviceModel', 'android', 'abi', 'embeddingVersion', 'vectorDimensions')) {
         if ($Reference.meta.Contains($key) -and $Report.meta[$key] -cne $Reference.meta[$key]) {
             $conditions[$key] = [ordered]@{ baseline = $Reference.meta[$key]; current = $Report.meta[$key] }
         }
+    }
+    $previousWait = $Reference.meta.recallWaitPolicy
+    if (!$previousWait) { $previousWait = 'deadline200ms' }
+    $currentWait = $Report.meta.recallWaitPolicy
+    if (!$currentWait) { $currentWait = 'deadline200ms' }
+    if ($previousWait -cne $currentWait) {
+        $conditions.recallWaitPolicy = [ordered]@{ baseline = $previousWait; current = $currentWait }
     }
     $categoryDeltas = [System.Collections.Specialized.OrderedDictionary]::new([StringComparer]::Ordinal)
     foreach ($category in $Report.byCategory.Keys) {
@@ -365,7 +392,9 @@ function Format-RecallMetric($Key, $Value, [switch] $Delta) {
 function ConvertTo-RecallHtml($Report) {
     $meta = $Report.meta
     $summary = $Report.summary
-    $conditionLabels = @{ datasetPath = '数据集路径'; noiseCount = '干扰事实'; deviceModel = '设备型号'; android = 'Android 版本'; abi = 'ABI' }
+    $conditionLabels = @{ datasetPath = '数据集路径'; noiseCount = '干扰事实'; deviceModel = '设备型号'; android = 'Android 版本'
+        abi = 'ABI'; embeddingVersion = '嵌入模型'; vectorDimensions = '向量维度'; recallWaitPolicy = '召回评测口径' }
+    $waitLabels = @{ complete = '等待两路完成'; deadline200ms = '200 ms 截止' }
     $alerts = @()
     $diffSection = ''
     if ($Report.diff) {
@@ -376,7 +405,9 @@ function ConvertTo-RecallHtml($Report) {
         if ($diff.conditionDifferences.Count) {
             $changes = foreach ($key in $diff.conditionDifferences.Keys) {
                 $change = $diff.conditionDifferences[$key]
-                '<li>' + (Protect-Html "$($conditionLabels[$key]) $($change.baseline) → $($change.current)") + '</li>'
+                $before = if ($key -eq 'recallWaitPolicy') { $waitLabels[$change.baseline] } else { $change.baseline }
+                $after = if ($key -eq 'recallWaitPolicy') { $waitLabels[$change.current] } else { $change.current }
+                '<li>' + (Protect-Html "$($conditionLabels[$key]) $before → $after") + '</li>'
             }
             $alerts += '<div class="alert"><strong>运行条件有变化</strong><ul>' + ($changes -join '') + '</ul></div>'
         }
@@ -416,7 +447,7 @@ function ConvertTo-RecallHtml($Report) {
     }
     $categoryKeys = @('passedCount', 'caseCount', 'hitAt5', 'fullHitAt5', 'recallAt5', 'precisionAt5', 'avgSelected', 'mrrAt5',
         'bm25RecallAt12', 'vectorRecallAt12', 'unionRecallAt12', 'emptyExpectationFpr', 'forbiddenLeakRate', 'p50Ms', 'p95Ms',
-        'bm25NotReturnedCount', 'vectorNotReturnedCount', 'vectorExactRecallAt12', 'vectorShortlistRecallAt12')
+        'bm25P95Ms', 'vectorP95Ms', 'vectorExactRecallAt12', 'vectorShortlistRecallAt12')
     $categoryHeaders = foreach ($key in $categoryKeys) { "<th scope='col'>$($labels[$key])</th>" }
     $categoryRows = foreach ($category in $Report.byCategory.Keys) {
         $stats = $Report.byCategory[$category]
@@ -442,7 +473,7 @@ function ConvertTo-RecallHtml($Report) {
     }
     $vectorSection = if ($summary.vectorReferenceCaseCount) {
         "<section><h2>全量余弦与 1-bit 初筛</h2>" +
-            "<p>同一语料与查询向量对照 $($summary.vectorReferenceCaseCount) 条有期望用例，测量在生产召回计时结束后执行。</p>" +
+            "<p>同一语料与查询向量对照 $($summary.vectorReferenceCaseCount) 条有期望用例，参考检索在召回计时结束后执行。</p>" +
             "<p>全量 Recall@12 $(Format-RecallMetric 'vectorExactRecallAt12' $summary.vectorExactRecallAt12)，" +
             "初筛后 Recall@12 $(Format-RecallMetric 'vectorShortlistRecallAt12' $summary.vectorShortlistRecallAt12)，" +
             "初筛后丢失 $($summary.vectorShortlistMissedCount) 个全量命中的期望事实实例。</p></section>"
@@ -458,7 +489,7 @@ function ConvertTo-RecallHtml($Report) {
                 '<li>#' + $candidate.id + ' · ' + $candidate.score.ToString('0.00000', [Globalization.CultureInfo]::InvariantCulture) + '</li>'
             }
             if ($case.skipReason) { $status = '已跳过' }
-            elseif (!$case["${lane}Returned"]) { $status = '未按时返回' }
+            elseif (!$case["${lane}Returned"]) { $status = '未返回' }
             else { $status = "$(@($candidates).Count) 条候选" }
             "<div><h4>$($lane.ToUpperInvariant()) · $status</h4><ol>$($candidates -join '')</ol></div>"
         }
@@ -475,6 +506,12 @@ function ConvertTo-RecallHtml($Report) {
     $runTime = Protect-Html $meta.runAt
     $device = Protect-Html "$($meta.deviceModel) · Android $($meta.android) · $($meta.abi) · $($meta.deviceSerial)"
     $dataset = Protect-Html $meta.datasetPath
+    $model = if ($meta.embeddingVersion) { "<p>嵌入模型 $(Protect-Html $meta.embeddingVersion) · $($meta.vectorDimensions) 维</p>" }
+    $wait = if ($meta.recallWaitPolicy -ceq 'complete') { '<p>等待两路检索完成后计算质量指标，单独记录耗时。</p>' }
+    $timingRows = foreach ($case in $Report.cases) {
+        "<tr><th scope='row'>$(Protect-Html $case.id)</th><td>$(Format-RecallMetric 'elapsedMs' $case.elapsedMs)</td>" +
+            "<td>$(Format-RecallMetric 'bm25ElapsedMs' $case.bm25ElapsedMs)</td><td>$(Format-RecallMetric 'vectorElapsedMs' $case.vectorElapsedMs)</td></tr>"
+    }
     return @"
 <!doctype html>
 <html lang="zh-CN">
@@ -495,6 +532,8 @@ details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;f
 <body><main>
 <header><h1>记忆召回质量评测</h1>
 <p>$device · $runTime</p><p>$dataset · 通过 $($summary.passedCount)/$($summary.caseCount) 条</p>
+$model
+$wait
 <p>基础事实 $($meta.baseFactCount) 条，追加 $($meta.noiseCount) 条，可检索 $($meta.searchableFactCount) 条，向量就绪 $($meta.readyVectorCount) 条。</p>
 <p>向量准备 $(Format-RecallMetric 'vectorBuildMs' $meta.vectorBuildMs) ms，热语料预加载 $(Format-RecallMetric 'preloadMs' $meta.preloadMs) ms，1-bit 初筛触发 $($summary.vectorShortlistCount) 次。</p>
 $($alerts -join '')</header>
@@ -507,6 +546,9 @@ $($alerts -join '')</header>
 $diffSection
 $dedupSection
 $vectorSection
+<section><h2>逐条耗时</h2><details><summary>查看全部用例（毫秒）</summary><div class="table" tabindex="0"><table>
+<thead><tr><th scope="col">用例</th><th scope="col">整轮</th><th scope="col">BM25</th><th scope="col">向量</th></tr></thead>
+<tbody>$($timingRows -join '')</tbody></table></div></details></section>
 <section><h2>失败用例 ($($failures.Count))</h2>$($details -join '')</section>
 </main></body></html>
 "@

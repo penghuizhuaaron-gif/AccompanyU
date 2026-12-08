@@ -1,9 +1,9 @@
-BGE small Chinese v1.5
+BGE base Chinese v1.5
 
 Model by Beijing Academy of Artificial Intelligence (BAAI), distributed under the MIT License.
-Original model: https://huggingface.co/BAAI/bge-small-zh-v1.5
-ONNX conversion and tokenizer files: https://huggingface.co/Xenova/bge-small-zh-v1.5/tree/75c43b069aac4d136ba6bc1122f995fedcfd2781
-model.onnx (upstream onnx/model_quantized.onnx) SHA-256: 15b717c382bcb518ba457b93ea6850ede7f4f1cd8937454aa06972366cd19bcc
+Original model: https://huggingface.co/BAAI/bge-base-zh-v1.5
+ONNX conversion and tokenizer files: https://huggingface.co/Xenova/bge-base-zh-v1.5/tree/71e50dc531959f9e04ebf190ea25b00261a0a186
+model.onnx (upstream onnx/model_quantized.onnx) SHA-256: b665f3bba56c3119bc76ba131ebcc544d720a7408cb11581bdf354aaa0198d43
 vocab.txt SHA-256: 45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c
 
 MIT License

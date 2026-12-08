@@ -120,6 +120,16 @@ class CharacterMemory private constructor(
         ?: contextWithSummary(reservedCharacters, observe)
 
     /**
+     * 等待检索支路完成后组装正文与诊断。
+     * @param input 本轮验证通过的用户输入。
+     * @param reservedCharacters 本轮输入、角色和提示词占用的字符预算。
+     * @return 本轮上下文或读取失败。
+     */
+    internal fun getReplyContextWithCompleteRecall(input: NonBlankText, reservedCharacters: Int): Result<ReplyContext> =
+        facts?.context(input.value, reservedCharacters, observe = true, waitForCompleteRecall = true)
+            ?: contextWithSummary(reservedCharacters, observe = true)
+
+    /**
      * 在模型拒绝必带内容后等待原文向总容量内推进。
      * @param previousThrough 模型拒绝的请求使用的事实交接边界。
      * @param onWaiting 真正进入等待时收到当时已提交的边界。

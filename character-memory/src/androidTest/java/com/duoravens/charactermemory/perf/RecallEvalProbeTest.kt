@@ -19,6 +19,8 @@ import com.duoravens.charactermemory.model.FactRank
 import com.duoravens.charactermemory.model.FactVectorStatus
 import com.duoravens.charactermemory.model.MessageContent
 import com.duoravens.charactermemory.model.NewMessage
+import com.duoravens.charactermemory.model.RecallLane
+import com.duoravens.charactermemory.model.RecallStage
 import com.duoravens.charactermemory.model.Role
 import com.duoravens.llm.ILlmClient
 import com.duoravens.llm.LlmCompletion
@@ -35,6 +37,8 @@ import org.json.JSONObject
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+
+private const val WARM_UP_QUERY = "我们聊聊平时记下来的那些事情。"
 
 /** 在独立测试库中运行正式召回，将逐条观测写入宿主脚本指定的缓存目录。 */
 @RunWith(AndroidJUnit4::class)
@@ -117,6 +121,10 @@ class RecallEvalProbeTest {
                 check(memory.awaitPreloadedCorpus()) { "向量回填后的语料未就绪" }
                 (System.nanoTime() - started) / 1_000_000.0
             }
+            val (embeddingVersion, vectorDimensions) = openFactEmbedder(context).use { embedder ->
+                val vector = checkNotNull(embedder.embed(WARM_UP_QUERY, true, limitLockWait = false)) { "本地模型查询预热失败" }
+                embedder.version to vector.size
+            }
             CharacterDb(context, base.path).use { db ->
                 db.writableDatabase.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { cursor ->
                     check(cursor.moveToFirst() && cursor.getInt(0) == 0) { "评测语料快照未就绪" }
@@ -152,6 +160,8 @@ class RecallEvalProbeTest {
                 .put("abi", Build.SUPPORTED_ABIS.first()).put("baseFactCount", statuses.size).put("noiseCount", noiseCount)
                 .put("totalFactCount", facts.length()).put("searchableFactCount", searchableCount)
                 .put("readyVectorCount", searchableCount).put("preloadMs", preloadMs).put("vectorBuildMs", vectorMs)
+                .put("embeddingVersion", embeddingVersion).put("vectorDimensions", vectorDimensions)
+                .put("recallWaitPolicy", "complete")
             File(workspace, "observations.json").writeText(JSONObject().put("meta", meta).put("cases", observations).toString())
         } finally {
             context.deleteDatabase(isolated.path)
@@ -319,7 +329,7 @@ class RecallEvalProbeTest {
                 val row = observations.getJSONObject(position)
                 val query = row.getString("effectiveQuery")
                 if (query.isBlank() || !row.isNull("skipReason")) continue
-                val queryVector = checkNotNull(embedder.embed(query, true)) { "向量对照查询编码失败" }
+                val queryVector = checkNotNull(embedder.embed(query, true, limitLockWait = false)) { "向量对照查询编码失败" }
                 val encoded = checkNotNull(SearchVector.build(queryVector))
                 val shortlist = checkNotNull(hammingCandidates(encoded, index, VECTOR_SHORTLIST_LIMIT))
                 row.put("vectorReference", JSONObject()
@@ -330,7 +340,7 @@ class RecallEvalProbeTest {
     }
 
     /**
-     * 等待热语料，执行查询预热并校验可用向量数。
+     * 等待热语料，预热正式路径并校验其能读取全部向量。
      * @param memory 正在评测的会话。
      * @param count 应可检索且有向量的事实数。
      * @param started 开始预加载时的单调时钟纳秒值。
@@ -339,13 +349,13 @@ class RecallEvalProbeTest {
     private fun warm(memory: CharacterMemory, count: Int, started: Long): Double {
         check(memory.awaitPreloadedCorpus()) { "召回语料预加载失败" }
         val preloadMs = (System.nanoTime() - started) / 1_000_000.0
-        val probe = requireNotNull(NonBlankText.parse("我们聊聊平时记下来的那些事情。"))
+        val probe = checkNotNull(NonBlankText.parse(WARM_UP_QUERY))
         var vectorReady = count == 0
         repeat(3) {
-            val recall = memory.getReplyContext(probe, probe.value.length, observe = true).getOrThrow().recall
+            val recall = memory.getReplyContextWithCompleteRecall(probe, probe.value.length).getOrThrow().recall
             vectorReady = vectorReady || (recall?.timing?.vectorCount == count && recall.vector != null)
         }
-        check(vectorReady) { "预热阶段未观察到完整的 $count 条向量及成功返回的向量支路" }
+        check(vectorReady) { "预热阶段未观察到完整的 $count 条向量" }
         return preloadMs
     }
 
@@ -357,14 +367,27 @@ class RecallEvalProbeTest {
      */
     private fun observe(memory: CharacterMemory, case: QueryCase): JSONObject {
         val started = System.nanoTime()
-        val reply = memory.getReplyContext(case.query, case.query.value.length, observe = true).getOrThrow()
+        val reply = memory.getReplyContextWithCompleteRecall(case.query, case.query.value.length).getOrThrow()
         val elapsed = (System.nanoTime() - started) / 1_000_000.0
         val recall = requireNotNull(reply.recall)
+        check(recall.skipReason != null || recall.bm25 != null && recall.vector != null) {
+            "用例 ${case.row.getString("id")} 的召回支路执行失败"
+        }
         return JSONObject(case.row.toString())
             .put("effectiveQuery", recall.query).put("selectedFactIds", JSONArray(reply.facts.map { it.id }))
             .put("rawMessageIds", JSONArray(reply.messages.map { it.id.value }))
             .put("bm25", ranks(recall.bm25)).put("vector", ranks(recall.vector)).put("elapsedMs", elapsed)
             .put("bm25Returned", recall.bm25 != null).put("vectorReturned", recall.vector != null)
+            .apply {
+                recall.timing?.phases?.forEach { phase ->
+                    val start = phase.startedNanos
+                    val end = phase.endedNanos
+                    if (phase.stage == RecallStage.ROUTE && start != null && end != null) {
+                        val field = if (phase.lane == RecallLane.BM25) "bm25ElapsedMs" else "vectorElapsedMs"
+                        put(field, (end - start) / 1_000_000.0)
+                    }
+                }
+            }
             .put("skipReason", recall.skipReason?.name ?: JSONObject.NULL)
             .put("usedVectorShortlist", recall.timing?.usedVectorShortlist ?: JSONObject.NULL)
             .put("vectorCount", recall.timing?.vectorCount ?: JSONObject.NULL)

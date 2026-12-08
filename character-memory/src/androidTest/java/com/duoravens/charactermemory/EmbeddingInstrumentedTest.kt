@@ -54,7 +54,7 @@ class EmbeddingInstrumentedTest {
                         requireNotNull(it.startedNanos) >= timing.startedNanos &&
                         requireNotNull(it.endedNanos) <= timing.deadlineNanos
                 })
-                assertNull(memory.getReplyContext(body("今晚喝点什么"), 23_650, observe = false).getOrThrow().recall)
+                assertNull(memory.getReplyContext(body("夜里困了想来杯提神饮品，行吗？"), 23_650, observe = false).getOrThrow().recall)
             }
         } finally {
             context.deleteDatabase(name)
@@ -69,7 +69,7 @@ class EmbeddingInstrumentedTest {
     private fun awaitVectorRecall(memory: CharacterMemory): ReplyContext {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(8)
         do {
-            val context = memory.getReplyContext(body("今晚喝点什么"), 23_650, observe = true).getOrThrow()
+            val context = memory.getReplyContext(body("夜里困了想来杯提神饮品，行吗？"), 23_650, observe = true).getOrThrow()
             if (!context.recall?.vector.isNullOrEmpty()) return context
             Thread.sleep(30)
         } while (System.nanoTime() < deadline)

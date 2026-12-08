@@ -7,7 +7,7 @@ import com.duoravens.charactermemory.model.RecallPhaseOutcome
 import com.duoravens.charactermemory.model.RecallStage
 
 /** 为一次已开启诊断的召回收集同一时钟上的阶段与语料覆盖信息。 */
-internal class RecallTimingRecorder(private val startedNanos: Long, private val deadlineNanos: Long) {
+internal class RecallTimingRecorder(private val startedNanos: Long, private val deadlineNanos: Long?) {
     private val phases = mutableListOf<RecallPhase>()
     @Volatile private var vectorCount: Int? = null
     @Volatile private var corpusCacheHit: Boolean? = null
@@ -40,7 +40,7 @@ internal class RecallTimingRecorder(private val startedNanos: Long, private val 
      * @return 可完成的阶段，或已经超过截止时间时为空。
      */
     fun begin(lane: RecallLane, stage: RecallStage, atNanos: Long = System.nanoTime(), timeBound: Boolean = false): RecallPhase? {
-        if (timeBound && atNanos - deadlineNanos > 0) {
+        if (timeBound && deadlineNanos != null && atNanos - deadlineNanos > 0) {
             if (stage == RecallStage.ROUTE) recordUnstartedRoute(lane, RecallPhaseOutcome.NOT_READY)
             return null
         }
@@ -60,14 +60,14 @@ internal class RecallTimingRecorder(private val startedNanos: Long, private val 
     }
 
     /**
-     * 固化本轮在截止时间内取得的检索阶段及结果规模。
-     * @param hasResult 是否至少有一路及时返回或明确完成。
+     * 固化本轮取得的检索阶段及结果规模。
+     * @param hasResult 是否至少有一路返回或已明确跳过空库查询。
      * @return 可跨线程显示的召回诊断。
      */
     fun snapshot(hasResult: Boolean): FactRecallTiming {
         val stages = synchronized(phases) { phases.map(RecallPhase::observation) }
         return FactRecallTiming(
-            startedNanos, deadlineNanos, if (hasResult) System.nanoTime() else null,
+            startedNanos, deadlineNanos ?: Long.MAX_VALUE, if (hasResult) System.nanoTime() else null,
             stages.firstOrNull { it.stage == RecallStage.CORPUS }?.count,
             stages.firstOrNull { it.stage == RecallStage.FUSION }?.count,
             stages,

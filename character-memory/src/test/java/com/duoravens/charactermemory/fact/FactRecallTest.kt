@@ -383,13 +383,13 @@ class FactRecallTest {
             testFact(2L, "用户担心硬壳罩影响听觉。"),
         ).associate { it.fact.id to it.fact }
         val bm25 = listOf(FactRank(1L, 1, 4.4))
-        val weak = listOf(FactRank(2L, 1, 0.47), FactRank(1L, 2, 0.46))
+        val weak = listOf(FactRank(2L, 1, 0.41), FactRank(1L, 2, 0.40))
         val empty = mergeFactRanks("怎么给文件报名？", facts, bm25, weak, recordDropReasons = true)
         assertTrue(empty.ids.isEmpty())
         assertEquals(weak, empty.vector)
         assertEquals("候选相关性不足", empty.droppedReasons[1L])
         val relevant = mergeFactRanks("报名后有没有什么能隔开声响？", facts, bm25,
-            listOf(FactRank(2L, 1, 0.62), FactRank(1L, 2, 0.48)))
+            listOf(FactRank(2L, 1, 0.56), FactRank(1L, 2, 0.42)))
         assertEquals(listOf(2L), relevant.ids)
     }
 
@@ -402,7 +402,7 @@ class FactRecallTest {
             testFact(2L, "用户周末帮邻居整理旧杂志。"),
         ).associate { it.fact.id to it.fact }
         val lexical = listOf(FactRank(1L, 1, 8.0), FactRank(2L, 2, 6.0))
-        val semantic = listOf(FactRank(1L, 1, 0.502), FactRank(2L, 2, 0.481))
+        val semantic = listOf(FactRank(1L, 1, 0.435), FactRank(2L, 2, 0.415))
         assertEquals(listOf(1L), mergeFactRanks(query, facts, lexical, semantic).ids)
         val dominantLexical = listOf(FactRank(1L, 1, 11.0), FactRank(2L, 2, 6.0))
         assertEquals(listOf(1L), mergeFactRanks(query, facts, dominantLexical, emptyList()).ids)
@@ -424,8 +424,8 @@ class FactRecallTest {
     fun phrasingDoesNotChangeVectorEvidenceThreshold() {
         val documents = listOf(testFact(1L, "喝燕麦奶更适合用户。"), testFact(2L, "用户傍晚会散步。"))
         val facts = documents.associate { it.fact.id to it.fact }
-        val weak = listOf(FactRank(1L, 1, 0.478), FactRank(2L, 2, 0.472))
-        val clear = listOf(FactRank(1L, 1, 0.502), FactRank(2L, 2, 0.462))
+        val weak = listOf(FactRank(1L, 1, 0.418), FactRank(2L, 2, 0.412))
+        val clear = listOf(FactRank(1L, 1, 0.438), FactRank(2L, 2, 0.398))
         assertTrue(mergeFactRanks("我该换成哪一杯？", facts, emptyList(), weak).ids.isEmpty())
         assertEquals(listOf(1L), mergeFactRanks("哪杯喝完肚子比较舒服？", facts, emptyList(), clear).ids)
     }

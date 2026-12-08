@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.math.sqrt
 
-private const val MODEL_VERSION = "bge-small-zh-v1.5-xenova-75c43b0-int8-wp1-cls256"
+private const val MODEL_VERSION = "bge-base-zh-v1.5-xenova-71e50dc-int8-wp1-cls256"
 private const val MAX_TOKENS = 256
 private const val QUERY_INSTRUCTION = "为这个句子生成表示以用于检索相关文章："
 
@@ -34,9 +34,10 @@ internal interface FactEmbedder : AutoCloseable {
      * 编码文本并返回单位长度向量。查询在模型指令下编码。
      * @param text 需要编码的正文。
      * @param query 正文是检索查询时为真。
+     * @param limitLockWait 是否限制前台查询等待推理锁的时间。
      * @return 语义向量；输入为空、设备端模型不可用或查询执行资源繁忙时返回 null。
      */
-    fun embed(text: String, query: Boolean): FloatArray?
+    fun embed(text: String, query: Boolean, limitLockWait: Boolean = true): FloatArray?
 
     /** 释放本会话持有的嵌入器句柄。 */
     override fun close()
@@ -72,16 +73,17 @@ private class BgeFactEmbedder(private val appContext: Context) : FactEmbedder {
      * 运行一次本地推理。查询优先抢占推理锁，后台补建在查询繁忙时可让路。
      * @param text 需要编码的正文。
      * @param query 正文是检索查询时为真。
+     * @param limitLockWait 是否限制前台查询等待推理锁的时间。
      * @return 单位长度的向量，或此次无法生成向量时的空值。
      */
-    override fun embed(text: String, query: Boolean): FloatArray? {
+    override fun embed(text: String, query: Boolean, limitLockWait: Boolean): FloatArray? {
         if (closed || text.isBlank() || Thread.currentThread().isInterrupted) return null
         val ready = SharedBgeModel.acquire(appContext) ?: return null
         if (closed || Thread.currentThread().isInterrupted) return null
         val sentence = if (query) QUERY_INSTRUCTION + text else text
         val ids = ready.tokenizer.encode(sentence, MAX_TOKENS)
         if (closed || Thread.currentThread().isInterrupted) return null
-        return SharedBgeModel.runInference(ready, ids, query)
+        return SharedBgeModel.runInference(ready, ids, query, limitLockWait)
     }
 
     /** 标记当前会话句柄关闭，重复调用安全。 */
@@ -92,7 +94,7 @@ private class BgeFactEmbedder(private val appContext: Context) : FactEmbedder {
 
 /** 进程级懒加载的只读 BGE 模型与分词器缓存。 */
 private object SharedBgeModel {
-    private const val QUERY_LOCK_WAIT_MS = 40L
+    private const val QUERY_LOCK_WAIT_MS = 100L
     private val loadLock = Any()
     private val inferenceLock = ReentrantLock(true)
     private val activeQueries = AtomicInteger(0)
@@ -120,18 +122,19 @@ private object SharedBgeModel {
     }
 
     /**
-     * 在公平推理锁保护下执行一次 ONNX 推理，查询限时等待避免被长任务阻塞。
+     * 在公平推理锁保护下执行 ONNX 推理，为前台查询提供可选的限时等待。
      * @param model 已加载的共享模型。
      * @param ids 已编码的词元序列。
      * @param query 是否为前台查询。
+     * @param limitLockWait 是否限制前台查询等待推理锁的时间。
      * @return 单位长度句向量，或中断、超时、推理失败时为空。
      */
-    fun runInference(model: BgeModel, ids: LongArray, query: Boolean): FloatArray? {
+    fun runInference(model: BgeModel, ids: LongArray, query: Boolean, limitLockWait: Boolean): FloatArray? {
         if (query) activeQueries.incrementAndGet()
         var acquired = false
         try {
             acquired = try {
-                if (query) {
+                if (query && limitLockWait) {
                     inferenceLock.tryLock(QUERY_LOCK_WAIT_MS, TimeUnit.MILLISECONDS)
                 } else {
                     inferenceLock.lockInterruptibly()
@@ -154,7 +157,7 @@ private object SharedBgeModel {
     }
 
     /**
-     * 读取随应用分发的模型和词表，优先以本地文件路径创建 ONNX 会话避免 24MB 堆数组拷贝。
+     * 读取随应用分发的模型和词表，优先以本地文件路径创建 ONNX 会话，避免将模型权重读入堆数组。
      * @param context 应用上下文。
      * @return 已初始化的模型，或资产与本地运行时不可加载时的空值。
      */
